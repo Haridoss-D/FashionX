@@ -12,7 +12,8 @@ import ProductDetail from "./pages/ProductDetail.jsx";
 import Wishlist from "./pages/Wishlist.jsx";
 import TrackOrder from "./pages/TrackOrder.jsx";
 import Notifications from "./pages/Notifications.jsx";
-import { Advertise, Seller, Support } from "./pages/Contact.jsx";
+import { Advertise, Support } from "./pages/Contact.jsx";
+import Seller from "./pages/Seller.jsx";
 import AdminApp from "./admin/AdminApp.jsx";
 
 export default function App() {

@@ -8,29 +8,6 @@ const BASE = [
   { name: "phone", label: "Mobile number", type: "tel", required: true, placeholder: "10-digit number" },
 ];
 
-export function Seller() {
-  return (
-    <div className="container info-page">
-      <h1>Become a Seller</h1>
-      <p className="muted">
-        Want to sell your clothing and fashion products on FashionX? Tell us about your business and our team will
-        contact you.
-      </p>
-      <EnquiryForm
-        kind="SELLER"
-        submitLabel="Send application"
-        successText="We have received your details and will contact you on your mobile number soon."
-        fields={[
-          ...BASE,
-          { name: "business", label: "Business or brand name", required: true },
-          { name: "email", label: "Email", type: "email", required: true },
-          { name: "message", label: "What do you want to sell?", required: true, textarea: true, placeholder: "Products, price range, how many items you have" },
-        ]}
-      />
-    </div>
-  );
-}
-
 export function Advertise() {
   return (
     <div className="container info-page">
