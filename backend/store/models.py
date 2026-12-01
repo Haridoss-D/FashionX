@@ -53,6 +53,10 @@ class Product(models.Model):
     features = models.TextField(blank=True, help_text="One feature per line")
     specifications = models.JSONField(default=list, blank=True, help_text='Table rows: [{"label": "Fit", "value": "Regular"}]')
     manufacturer_info = models.TextField(blank=True)
+    seller = models.ForeignKey("Seller", null=True, blank=True, on_delete=models.SET_NULL, related_name="products")  # empty = sold by the shop itself
+    awaiting_approval = models.BooleanField(default=False, help_text="A seller product waiting for the shop to check it.")
+    admin_note = models.CharField(max_length=500, blank=True, help_text="Why a seller product was sent back.")
+    hidden_by_suspension = models.BooleanField(default=False)
     return_days = models.PositiveSmallIntegerField(
         default=7, help_text="Days allowed for returns. 0 means no returns."
     )
@@ -143,6 +147,9 @@ class OrderItem(models.Model):
     quantity = models.PositiveIntegerField(default=1)
     size = models.CharField(max_length=10, blank=True)
     color = models.CharField(max_length=30, blank=True)
+    seller = models.ForeignKey("Seller", null=True, blank=True, on_delete=models.SET_NULL, related_name="order_items")
+    commission_percent = models.DecimalField(max_digits=4, decimal_places=1, default=0)  # the rate on the day of the order
+    packed = models.BooleanField(default=False)  # the seller has packed it
 
     def __str__(self):
         return f"{self.name} x {self.quantity}"
@@ -211,3 +218,47 @@ class Enquiry(models.Model):
 
     def __str__(self):
         return f"{self.get_kind_display()} - {self.name}"
+
+
+class Seller(models.Model):
+    """A shop owner who sells their own products through FashionX."""
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "Waiting for approval"
+        APPROVED = "APPROVED", "Approved"
+        SUSPENDED = "SUSPENDED", "Suspended"
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="seller")
+    business_name = models.CharField(max_length=120)
+    phone = models.CharField(max_length=20)
+    city = models.CharField(max_length=80, blank=True)
+    about = models.TextField(max_length=500, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    commission_percent = models.DecimalField(
+        max_digits=4, decimal_places=1, default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(50)],
+        help_text="The share of each sale that the shop keeps.",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return self.business_name
+
+
+class Payout(models.Model):
+    """Money the shop has paid out to a seller."""
+    seller = models.ForeignKey(Seller, on_delete=models.CASCADE, related_name="payouts")
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    reference = models.CharField(max_length=100, blank=True, help_text="Bank or UPI reference")
+    note = models.CharField(max_length=200, blank=True)
+    paid_on = models.DateField(default=timezone.localdate)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-paid_on", "-id"]
+
+    def __str__(self):
+        return f"{self.seller} {self.amount}"

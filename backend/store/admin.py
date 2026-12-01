@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Category, Enquiry, Order, OrderItem, Product, ProductVariant, Review
+from .models import Category, Enquiry, Order, OrderItem, Payout, Product, ProductVariant, Review, Seller
 
 
 @admin.register(Category)
@@ -50,3 +50,16 @@ class EnquiryAdmin(admin.ModelAdmin):
     list_filter = ("kind", "is_done")
     list_editable = ("is_done",)
     search_fields = ("name", "phone", "email", "business", "message")
+
+
+class PayoutInline(admin.TabularInline):
+    model = Payout
+    extra = 0
+
+
+@admin.register(Seller)
+class SellerAdmin(admin.ModelAdmin):
+    list_display = ("business_name", "user", "status", "commission_percent", "created_at")
+    list_filter = ("status",)
+    search_fields = ("business_name", "user__username", "phone")
+    inlines = [PayoutInline]

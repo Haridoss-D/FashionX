@@ -1,19 +1,21 @@
 import {
-  BadgeCheck, CheckCircle2, ClipboardList, Eye, PackageCheck, Share2, ShoppingBag, Star, Tags, Truck, Wallet, Wallet2,
+  BadgeCheck, CheckCircle2, ClipboardList, Eye, LayoutDashboard, PackageCheck, Share2, ShoppingBag, Star, Tags, Truck, Wallet, Wallet2,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 import EnquiryForm from "../components/EnquiryForm.jsx";
 import { SELLER } from "../sellerConfig.js";
 import "./Seller.css";
 
 const STEPS = [
-  { icon: ClipboardList, title: "Apply", text: "Fill in the short form on this page. It takes about two minutes." },
-  { icon: BadgeCheck, title: "We get in touch", text: "We call you, check your details and agree the terms together." },
-  { icon: Tags, title: "Add your products", text: "Share your photos, prices, sizes, colours and stock, and your products go live in our shop." },
-  { icon: ShoppingBag, title: "Receive orders", text: "Customers order online and choose how they pay. We send you the details of each order." },
+  { icon: ClipboardList, title: "Create your account", text: "Sign up for a FashionX account, then fill in your business details." },
+  { icon: BadgeCheck, title: "We approve you", text: "We check your details, agree the terms with you and switch on your seller dashboard." },
+  { icon: Tags, title: "List your products", text: "Add your products with photos, prices, sizes and colours. We check each new product before it goes live." },
+  { icon: ShoppingBag, title: "Pack your orders", text: "See the orders for your products in your dashboard and mark each item as packed." },
   { icon: Wallet, title: "Get paid", text: SELLER.payoutText },
 ];
 
 const BENEFITS = [
+  { icon: LayoutDashboard, title: "Your own seller dashboard", text: "Manage your products, see your orders, and watch your earnings and payments in one place." },
   { icon: Tags, title: "A price for every colour and size", text: "Set a different price, stock and photo for each colour and size of a product." },
   { icon: Wallet2, title: "Customers pay their way", text: "Shoppers can pay online with UPI, cards or net banking, or choose Cash on Delivery." },
   { icon: Truck, title: "Clear delivery dates", text: "Every product shows a delivery date, and customers can track their order themselves." },
@@ -23,6 +25,9 @@ const BENEFITS = [
 ];
 
 const FAQ = [
+  { q: "Do I get a seller login?", a: "Yes. Create a FashionX account and apply for a seller account. Once we approve you, you can list products, see the orders for them and track your earnings." },
+  { q: "Are my products checked?", a: "Yes. Each new product is checked by our team before it goes live, so shoppers see good listings." },
+  { q: "Can I see my customers' details?", a: "No. To protect customers' privacy, sellers see what was ordered but not the customer's name, phone number or address." },
   { q: "Who can sell on FashionX?", a: "Brands, makers, wholesalers and shop owners who sell new, genuine clothing, footwear and accessories." },
   { q: "What should I keep ready?", a: `We may ask for: ${SELLER.documents.join("; ")}.` },
   { q: "Do I need a GST number?", a: "Share your GST number if you have one. We will tell you what else we need when we speak, and your accountant can confirm which rules apply to your business." },
@@ -52,8 +57,8 @@ export default function Seller() {
             with Cash on Delivery or online payment.
           </p>
           <div className="sell-cta-row">
-            <button className="btn btn-dark" onClick={goApply}>Start selling</button>
-            <span className="sell-note">Free to apply. We will contact you {SELLER.replyTime}.</span>
+            <Link to="/seller" className="btn btn-dark">Start selling</Link>
+            <span className="sell-note">Free to apply. Already a seller? <Link to="/seller" className="underline">Open your dashboard</Link>.</span>
           </div>
         </div>
       </section>
@@ -125,11 +130,11 @@ export default function Seller() {
 
       <section className="sell-section" id="apply">
         <div className="container sell-apply">
-          <h2>Apply to become a seller</h2>
-          <p className="sell-lead">Tell us about your business. We will contact you {SELLER.replyTime}.</p>
+          <h2>Have a question first?</h2>
+          <p className="sell-lead">Ready to start? <Link to="/seller" className="underline">Create your seller account</Link>. Not sure yet? Send us a message and we will contact you {SELLER.replyTime}.</p>
           <EnquiryForm
             kind="SELLER"
-            submitLabel="Send application"
+            submitLabel="Send message"
             successText="We have received your details and will contact you on your mobile number."
             fields={[
               { name: "name", label: "Your name", required: true },
@@ -148,7 +153,7 @@ export default function Seller() {
       <section className="sell-band">
         <div className="container">
           <h2>Ready to start selling?</h2>
-          <button className="btn btn-gold" onClick={goApply}>Apply now</button>
+          <Link to="/seller" className="btn btn-gold">Start selling</Link>
         </div>
       </section>
     </>

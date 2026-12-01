@@ -89,3 +89,12 @@
 .adm-enquiry { margin-bottom: 12px; }
 .adm-enquiry p { margin: 6px 0; font-size: 14px; }
 .adm-msg { white-space: pre-line; background: #faf8f4; padding: 10px 12px; border-radius: 6px; }
+
+.adm-note { background: #fdebd2; color: #7a4a00; padding: 10px 12px; border-radius: 6px; font-size: 14px; }
+.adm-inline { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+.adm-inline input { width: 110px; border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; font: inherit; }
+.adm-wrap { flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.adm-seller { margin-bottom: 12px; }
+.adm-pack { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.adm-btn.center { display: block; text-align: center; }
+.adm-login h1 { font-size: 22px; }

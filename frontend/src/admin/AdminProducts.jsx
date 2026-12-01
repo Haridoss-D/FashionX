@@ -34,7 +34,7 @@ function PairsEditor({ title, hint, rows, onChange, labelHint, valueHint }) {
   );
 }
 
-function ProductForm({ product, categories, onSaved, onCancel }) {
+function ProductForm({ product, categories, base, isSeller, onSaved, onCancel }) {
   const [form, setForm] = useState(
     product
       ? {
@@ -77,7 +77,8 @@ function ProductForm({ product, categories, onSaved, onCancel }) {
 
     const body = {
       name: form.name, category: Number(form.category), image_url: form.image_url,
-      description: form.description, is_featured: form.is_featured, is_active: form.is_active,
+      description: form.description, is_active: form.is_active,
+      ...(isSeller ? {} : { is_featured: form.is_featured }),
       return_days: Number(form.return_days),
       highlights: form.highlights.filter((r) => r.label.trim() && r.value.trim()),
       specifications: form.specifications.filter((r) => r.label.trim() && r.value.trim()),
@@ -97,7 +98,7 @@ function ProductForm({ product, categories, onSaved, onCancel }) {
 
     setSaving(true);
     try {
-      await api(product ? `/admin/products/${product.id}/` : "/admin/products/", {
+      await api(product ? `${base}/${product.id}/` : `${base}/`, {
         method: product ? "PATCH" : "POST", body: JSON.stringify(body),
       });
       onSaved();
@@ -121,6 +122,8 @@ function ProductForm({ product, categories, onSaved, onCancel }) {
   return (
     <form className="adm-card adm-form" onSubmit={submit}>
       <h2>{product ? "Edit product" : "Add product"}</h2>
+      {product?.admin_note && <p className="adm-note" role="note"><strong>Needs changes:</strong> {product.admin_note}</p>}
+      {isSeller && <p className="adm-muted">New products are checked by the shop before they go live. Saving a product that was sent back sends it for checking again.</p>}
 
       <div className="adm-form-grid">
         {field("name", "Name", { required: true })}
@@ -220,8 +223,14 @@ function ProductForm({ product, categories, onSaved, onCancel }) {
         <textarea rows="3" value={form.description} onChange={set("description")} />
       </label>
       <div className="adm-checks">
-        <label><input type="checkbox" checked={form.is_featured} onChange={set("is_featured")} /> Show on home page</label>
-        <label><input type="checkbox" checked={form.is_active} onChange={set("is_active")} /> Visible in shop</label>
+        {!isSeller && <label><input type="checkbox" checked={form.is_featured} onChange={set("is_featured")} /> Show on home page</label>}
+        <label>
+          <input
+            type="checkbox" checked={form.is_active} onChange={set("is_active")}
+            disabled={isSeller && (!product || product.awaiting_approval || Boolean(product.admin_note))}
+          />{" "}
+          Visible in shop
+        </label>
       </div>
 
       {(errors.form || errors.non_field_errors || errors.name || errors.category) && (
@@ -235,30 +244,46 @@ function ProductForm({ product, categories, onSaved, onCancel }) {
   );
 }
 
-export default function AdminProducts() {
+const statusOf = (p) =>
+  p.awaiting_approval ? "Waiting for approval" : p.is_active ? "Live" : p.admin_note ? "Needs changes" : "Hidden";
+
+export function ProductManager({ base, isSeller = false }) {
   const [products, setProducts] = useState(null);
   const [categories, setCategories] = useState([]);
   const [editing, setEditing] = useState(null); // null = closed, {} = new, product = edit
   const [error, setError] = useState("");
 
-  const load = () =>
-    api("/admin/products/").then(setProducts).catch(() => setError("Could not load products."));
+  const load = () => api(`${base}/`).then(setProducts).catch(() => setError("Could not load products."));
 
   useEffect(() => {
     load();
     api("/categories/").then(setCategories).catch(() => {});
-  }, []);
+  }, [base]);
 
   const hide = async (p) => {
     if (!window.confirm(`Hide "${p.name}" from the shop? Old orders keep their details.`)) return;
-    await api(`/admin/products/${p.id}/`, { method: "DELETE" }).catch(() => setError("Could not hide the product."));
+    await api(`${base}/${p.id}/`, { method: "DELETE" }).catch(() => setError("Could not hide the product."));
     load();
+  };
+
+  const review = async (p, approve) => {
+    let note = "";
+    if (!approve) {
+      note = window.prompt("What should the seller fix? They will see this message.") || "";
+      if (!note.trim()) return;
+    }
+    try {
+      await api(`${base}/${p.id}/review/`, { method: "POST", body: JSON.stringify({ approve, note }) });
+      load();
+    } catch (err) {
+      setError(err.data?.detail || "Could not save your decision.");
+    }
   };
 
   return (
     <>
       <div className="adm-head">
-        <h1>Products</h1>
+        <h1>{isSeller ? "My products" : "Products"}</h1>
         {!editing && categories.length > 0 && <button className="adm-btn" onClick={() => setEditing({})}>Add product</button>}
       </div>
       {error && <p className="adm-error" role="alert">{error}</p>}
@@ -268,6 +293,8 @@ export default function AdminProducts() {
           key={editing.id || "new"}
           product={editing.id ? editing : null}
           categories={categories}
+          base={base}
+          isSeller={isSeller}
           onCancel={() => setEditing(null)}
           onSaved={() => { setEditing(null); load(); }}
         />
@@ -276,17 +303,30 @@ export default function AdminProducts() {
       {!products ? <p>Loading...</p> : (
         <div className="adm-card adm-scroll">
           <table className="adm-table">
-            <thead><tr><th></th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th></th></tr></thead>
+            <thead>
+              <tr><th></th><th>Name</th>{!isSeller && <th>Seller</th>}<th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th></th></tr>
+            </thead>
             <tbody>
+              {products.length === 0 && <tr><td colSpan="8" className="adm-muted">No products yet.</td></tr>}
               {products.map((p) => (
                 <tr key={p.id} className={p.is_active ? "" : "adm-off"}>
                   <td>{p.image_url && <img src={p.image_url} alt="" className="adm-thumb" />}</td>
                   <td>{p.name}{p.is_featured && <small className="adm-muted"> · featured</small>}{p.variants.length > 0 && <small className="adm-muted"> · {p.variants.length} options</small>}</td>
+                  {!isSeller && <td>{p.seller_name || "FashionX"}</td>}
                   <td>{p.category_name}</td>
                   <td>{p.variants.length > 0 && <small className="adm-muted">From </small>}{formatPrice(p.price)}{p.mrp && <small className="adm-muted"> <s>{formatPrice(p.mrp)}</s></small>}</td>
                   <td className={p.stock < 5 ? "adm-low" : ""}>{p.stock}</td>
-                  <td>{p.is_active ? "Visible" : "Hidden"}</td>
+                  <td>
+                    {statusOf(p)}
+                    {isSeller && p.admin_note && <small className="adm-error"><br />{p.admin_note}</small>}
+                  </td>
                   <td className="adm-row-actions">
+                    {!isSeller && p.awaiting_approval && (
+                      <>
+                        <button className="adm-btn-sm" onClick={() => review(p, true)}>Approve</button>
+                        <button className="adm-btn-sm danger" onClick={() => review(p, false)}>Send back</button>
+                      </>
+                    )}
                     <button className="adm-btn-sm" onClick={() => { setEditing(p); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Edit</button>
                     {p.is_active && <button className="adm-btn-sm danger" onClick={() => hide(p)}>Hide</button>}
                   </td>
@@ -298,4 +338,8 @@ export default function AdminProducts() {
       )}
     </>
   );
+}
+
+export default function AdminProducts() {
+  return <ProductManager base="/admin/products" />;
 }

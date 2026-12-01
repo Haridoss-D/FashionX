@@ -91,6 +91,13 @@ export default function Dashboard() {
   return (
     <>
       <h1>Dashboard</h1>
+      {(stats.pending_sellers > 0 || stats.pending_products > 0) && (
+        <p>
+          {stats.pending_sellers > 0 && <Link to="/admin/sellers" className="adm-link">{stats.pending_sellers} seller(s) waiting for approval</Link>}
+          {stats.pending_sellers > 0 && stats.pending_products > 0 && " · "}
+          {stats.pending_products > 0 && <Link to="/admin/products" className="adm-link">{stats.pending_products} product(s) to check</Link>}
+        </p>
+      )}
       {stats.new_enquiries > 0 && (
         <p><Link to="/admin/enquiries" className="adm-link">{stats.new_enquiries} new enquiries to review</Link></p>
       )}

@@ -76,7 +76,7 @@ export default function AdminOrders() {
                       <td colSpan="7">
                         <p><strong>Ship to:</strong> {o.full_name}, {o.address}, {o.city}, {o.state} {o.pin_code} · {o.email}</p>
                         {o.items.map((i, n) => (
-                          <p key={n}>{i.name} {[i.color, i.size].filter(Boolean).join(", ") && `(${[i.color, i.size].filter(Boolean).join(", ")})`} × {i.quantity} · {formatPrice(i.price * i.quantity)}</p>
+                          <p key={n}>{i.name} {[i.color, i.size].filter(Boolean).join(", ") && `(${[i.color, i.size].filter(Boolean).join(", ")})`} × {i.quantity} · {formatPrice(i.price * i.quantity)}{i.seller_name && <> · Seller: {i.seller_name} ({i.packed ? "packed" : "not packed yet"})</>}</p>
                         ))}
                         <p className="adm-muted">Subtotal {formatPrice(o.subtotal)} · Shipping {formatPrice(o.shipping)} · Total {formatPrice(o.total)}</p>
                       </td>

@@ -48,7 +48,7 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
     lookup_field = "slug"
 
     def get_queryset(self):
-        qs = Product.objects.filter(is_active=True).select_related("category").prefetch_related("variants")
+        qs = Product.objects.filter(is_active=True).select_related("category", "seller").prefetch_related("variants")
         p = self.request.query_params
 
         if p.get("ids"):
@@ -74,7 +74,7 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
         product = self.get_object()
         others = (
             Product.objects.filter(is_active=True).exclude(pk=product.pk)
-            .select_related("category").prefetch_related("variants")
+            .select_related("category", "seller").prefetch_related("variants")
         )
         picks = list(others.filter(category=product.category).order_by("-rating_count")[:4])
         if len(picks) < 4:  # small shop: fill the row with other popular products

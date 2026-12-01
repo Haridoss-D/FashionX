@@ -163,6 +163,7 @@ export default function ProductDetail() {
         <div className="pd-info">
           <p className="muted"><Link to={`/products?category=${product.category_slug}`} className="underline">{product.category}</Link></p>
           <h1>{product.name}</h1>
+          <p className="muted">Sold by <strong>{product.seller_name}</strong></p>
 
           {product.rating_count > 0 ? (
             <p className="pd-rating"><Stars value={Number(product.rating)} /> <strong>{product.rating}</strong> <span className="muted">({product.rating_count} reviews)</span></p>

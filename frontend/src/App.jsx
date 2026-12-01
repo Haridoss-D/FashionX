@@ -15,6 +15,7 @@ import Notifications from "./pages/Notifications.jsx";
 import { Advertise, Support } from "./pages/Contact.jsx";
 import Seller from "./pages/Seller.jsx";
 import AdminApp from "./admin/AdminApp.jsx";
+import SellerApp from "./seller/SellerApp.jsx";
 
 export default function App() {
   const { pathname } = useLocation();
@@ -24,6 +25,15 @@ export default function App() {
     return (
       <Routes>
         <Route path="/admin/*" element={<AdminApp />} />
+      </Routes>
+    );
+  }
+
+  // The seller dashboard also has its own layout
+  if (pathname === "/seller" || pathname.startsWith("/seller/")) {
+    return (
+      <Routes>
+        <Route path="/seller/*" element={<SellerApp />} />
       </Routes>
     );
   }

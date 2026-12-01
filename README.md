@@ -48,6 +48,12 @@ The More menu has Become a Seller, Notification Settings, Customer Care and Adve
 `/admin > Enquiries`. Put your phone, WhatsApp and email in `frontend/src/siteConfig.js`.
 Run `python manage.py makemigrations store` and `migrate` after copying these files.
 
+## Sellers
+Sellers log in at `/seller` with a normal FashionX account, apply, and wait for approval in `/admin > Sellers`
+(you set the commission when you approve). New seller products are checked in `/admin > Products` (Approve or Send back).
+Sellers pack their orders; you ship them and mark Shipped and Delivered as before. A delivered sale counts as earned,
+and you record each payment you make in `/admin > Sellers`. Run `makemigrations store` and `migrate` after copying.
+
 ## Online payment (Razorpay test mode)
 1. Dashboard > Account & Settings > API Keys > Generate Test Key.
 2. Put the two keys in `backend/.env` as `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`, then restart the backend.

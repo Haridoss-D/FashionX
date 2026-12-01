@@ -8,8 +8,18 @@ from .inventory import restore_item_stock
 from .models import Order, Product, ProductVariant
 
 
+class AdminOrderItemSerializer(OrderHistoryItemSerializer):
+    seller_name = serializers.SerializerMethodField()
+
+    class Meta(OrderHistoryItemSerializer.Meta):
+        fields = OrderHistoryItemSerializer.Meta.fields + ["seller_name", "packed"]
+
+    def get_seller_name(self, obj):
+        return obj.seller.business_name if obj.seller_id else ""
+
+
 class AdminOrderSerializer(serializers.ModelSerializer):
-    items = OrderHistoryItemSerializer(many=True, read_only=True)
+    items = AdminOrderItemSerializer(many=True, read_only=True)
 
     class Meta:
         model = Order
@@ -59,6 +69,10 @@ class AdminProductSerializer(serializers.ModelSerializer):
     category_name = serializers.CharField(source="category.name", read_only=True)
     slug = serializers.SlugField(required=False)
     variants = AdminVariantSerializer(many=True, required=False)
+    seller_name = serializers.SerializerMethodField()
+
+    def get_seller_name(self, obj):
+        return obj.seller.business_name if obj.seller_id else ""
 
     class Meta:
         model = Product
@@ -66,7 +80,9 @@ class AdminProductSerializer(serializers.ModelSerializer):
             "id", "name", "slug", "category", "category_name", "description", "price", "mrp",
             "image_url", "sizes", "colors", "stock", "is_featured", "is_active", "return_days",
             "highlights", "features", "specifications", "manufacturer_info", "variants",
+            "seller_name", "awaiting_approval", "admin_note",
         ]
+        read_only_fields = ["awaiting_approval", "admin_note"]
         extra_kwargs = {"price": {"min_value": 1}, "mrp": {"min_value": 1}, "return_days": {"max_value": 60}}
 
     def _clean_list(self, value):
@@ -132,6 +148,9 @@ class AdminProductSerializer(serializers.ModelSerializer):
     @transaction.atomic
     def create(self, validated_data):
         variants = validated_data.pop("variants", None)
+        seller = self.context.get("seller")
+        if seller:  # a seller's new product stays hidden until the shop approves it
+            validated_data.update(seller=seller, is_active=False, awaiting_approval=True)
         if not validated_data.get("slug"):
             base = slugify(validated_data["name"]) or "product"
             slug, n = base, 2
@@ -147,8 +166,20 @@ class AdminProductSerializer(serializers.ModelSerializer):
     @transaction.atomic
     def update(self, instance, validated_data):
         variants = validated_data.pop("variants", None)
+        if self.context.get("seller"):
+            if instance.awaiting_approval:
+                validated_data["is_active"] = False
+            elif not instance.is_active and instance.admin_note:  # sent back earlier: this is a resubmission
+                validated_data.update(is_active=False, awaiting_approval=True, admin_note="")
         instance = super().update(instance, validated_data)
         if variants is not None:
             self._save_variants(instance, variants)
         instance.refresh_from_db()
         return instance
+
+
+class SellerProductSerializer(AdminProductSerializer):
+    """What a seller may edit on their own products (they cannot feature a product on the home page)."""
+
+    class Meta(AdminProductSerializer.Meta):
+        fields = [f for f in AdminProductSerializer.Meta.fields if f != "is_featured"]

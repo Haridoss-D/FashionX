@@ -2,6 +2,7 @@ from django.db.models import Q, Sum
 from django.db.models.functions import TruncMonth
 from django.utils import timezone
 from rest_framework import generics, viewsets
+from rest_framework.decorators import action
 from rest_framework.permissions import IsAdminUser
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -10,7 +11,7 @@ from .admin_serializers import (
     AdminOrderSerializer, AdminOrderUpdateSerializer, AdminProductSerializer,
 )
 from . import sheets
-from .models import Enquiry, Order, Product
+from .models import Enquiry, Order, Product, Seller
 
 # Orders that count: Cash on Delivery, or online orders that were actually paid.
 # (Abandoned online checkouts are left out, same as the Google Sheet.)
@@ -55,8 +56,10 @@ class AdminStatsView(StaffOnly, APIView):
             "revenue": float(paid.aggregate(t=Sum("total"))["t"] or 0),
             "sales": sales,
             "new_enquiries": Enquiry.objects.filter(is_done=False).count(),
+            "pending_sellers": Seller.objects.filter(status=Seller.Status.PENDING).count(),
+            "pending_products": Product.objects.filter(awaiting_approval=True).count(),
             "recent_orders": AdminOrderSerializer(
-                orders.prefetch_related("items").order_by("-created_at")[:5], many=True
+                orders.prefetch_related("items__seller").order_by("-created_at")[:5], many=True
             ).data,
         })
 
@@ -65,7 +68,7 @@ class AdminOrderListView(StaffOnly, generics.ListAPIView):
     serializer_class = AdminOrderSerializer
 
     def get_queryset(self):
-        qs = Order.objects.filter(VISIBLE).prefetch_related("items").order_by("-created_at")
+        qs = Order.objects.filter(VISIBLE).prefetch_related("items__seller").order_by("-created_at")
         p = self.request.query_params
         if p.get("status"):
             qs = qs.filter(status=p["status"])
@@ -82,13 +85,29 @@ class AdminOrderUpdateView(StaffOnly, generics.UpdateAPIView):
 
 
 class AdminProductViewSet(StaffOnly, viewsets.ModelViewSet):
-    queryset = Product.objects.select_related("category").prefetch_related("variants").order_by("-created_at")
+    queryset = Product.objects.select_related("category", "seller").prefetch_related("variants").order_by("-created_at")
     serializer_class = AdminProductSerializer
 
     def perform_destroy(self, instance):
         # Hide instead of delete, so old orders keep their product details
         instance.is_active = False
         instance.save(update_fields=["is_active"])
+
+    @action(detail=True, methods=["post"])
+    def review(self, request, pk=None):
+        """POST {approve: true}  or  {approve: false, note: "what to fix"} for a seller's product."""
+        product = self.get_object()
+        if request.data.get("approve") is True:
+            if product.seller_id and product.seller.status != Seller.Status.APPROVED:
+                return Response({"detail": "This seller is not approved, so the product cannot go live."}, status=400)
+            product.awaiting_approval, product.is_active, product.admin_note = False, True, ""
+        else:
+            note = str(request.data.get("note", "")).strip()[:500]
+            if not note:
+                return Response({"detail": "Tell the seller what to fix."}, status=400)
+            product.awaiting_approval, product.is_active, product.admin_note = False, False, note
+        product.save(update_fields=["awaiting_approval", "is_active", "admin_note"])
+        return Response(self.get_serializer(product).data)
 
 
 class AdminCustomersView(StaffOnly, APIView):

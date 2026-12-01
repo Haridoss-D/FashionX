@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Category, Product, ProductVariant
+from .models import Category, Product, ProductVariant, Seller
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -22,6 +22,10 @@ class ProductSerializer(serializers.ModelSerializer):
     category_slug = serializers.CharField(source="category.slug", read_only=True)
     discount_percent = serializers.IntegerField(read_only=True)
     variants = serializers.SerializerMethodField()
+    seller_name = serializers.SerializerMethodField()
+
+    def get_seller_name(self, obj):
+        return obj.seller.business_name if obj.seller_id else "FashionX"
 
     def get_variants(self, obj):
         return VariantSerializer([v for v in obj.variants.all() if v.is_active], many=True).data
@@ -32,7 +36,7 @@ class ProductSerializer(serializers.ModelSerializer):
             "id", "name", "slug", "description", "category", "category_slug",
             "price", "mrp", "discount_percent", "image_url", "sizes", "colors",
             "rating", "rating_count", "stock", "is_featured", "return_days",
-            "highlights", "features", "specifications", "manufacturer_info", "variants",
+            "highlights", "features", "specifications", "manufacturer_info", "variants", "seller_name",
         ]
 
 
@@ -113,6 +117,10 @@ class OrderCreateSerializer(serializers.ModelSerializer):
         for v in ProductVariant.objects.select_for_update().filter(product_id__in=list(by_id), is_active=True):
             variants.setdefault(v.product_id, {})[(v.color, v.size)] = v
 
+        rates = {  # each seller's commission rate, kept on the order line
+            s.id: s.commission_percent
+            for s in Seller.objects.filter(id__in={p.seller_id for p in by_id.values() if p.seller_id})
+        }
         lines, subtotal, left = [], Decimal("0"), {}
         for item in items:
             product = by_id.get(item["product_id"])
@@ -150,6 +158,7 @@ class OrderCreateSerializer(serializers.ModelSerializer):
             OrderItem.objects.create(
                 order=order, product=product, name=product.name, price=unit_price,
                 quantity=item["quantity"], size=item["size"], color=item["color"],
+                seller_id=product.seller_id, commission_percent=rates.get(product.seller_id, 0),
             )
         for (kind, pk), remaining in left.items():
             model = ProductVariant if kind == "v" else Product
