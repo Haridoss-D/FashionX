@@ -11,7 +11,7 @@ from .admin_serializers import (
     AdminOrderSerializer, AdminOrderUpdateSerializer, AdminProductSerializer,
 )
 from . import sheets
-from .models import Enquiry, Order, Product, Seller
+from .models import Enquiry, Order, Product, Seller, SellerVerification
 
 # Orders that count: Cash on Delivery, or online orders that were actually paid.
 # (Abandoned online checkouts are left out, same as the Google Sheet.)
@@ -56,6 +56,7 @@ class AdminStatsView(StaffOnly, APIView):
             "revenue": float(paid.aggregate(t=Sum("total"))["t"] or 0),
             "sales": sales,
             "new_enquiries": Enquiry.objects.filter(is_done=False).count(),
+            "verifications": SellerVerification.objects.filter(status=SellerVerification.Status.SUBMITTED).count(),
             "pending_sellers": Seller.objects.filter(status=Seller.Status.PENDING).count(),
             "pending_products": Product.objects.filter(awaiting_approval=True).count(),
             "recent_orders": AdminOrderSerializer(

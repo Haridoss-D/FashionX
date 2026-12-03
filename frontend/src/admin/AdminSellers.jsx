@@ -1,11 +1,95 @@
 import { useEffect, useState } from "react";
-import { api, formatPrice } from "../api.js";
+import { api, formatPrice, openProtectedFile } from "../api.js";
+import { DOCS } from "../seller/kycDocs.js";
+
+function VerificationPanel({ seller, onStatus }) {
+  const [v, setV] = useState(null);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    api(`/admin/sellers/${seller.id}/verification/`).then(setV).catch((err) => setMsg(err.data?.detail || "Could not load the verification."));
+  }, [seller.id]);
+
+  const view = async (kind) => {
+    setMsg("");
+    try {
+      await openProtectedFile(`/admin/sellers/${seller.id}/documents/${kind}/`);
+    } catch {
+      setMsg("Could not open that file.");
+    }
+  };
+
+  const decide = async (decision) => {
+    let note = "";
+    if (decision !== "approve") {
+      note = window.prompt(decision === "changes" ? "What should the seller fix? They will see this." : "Why is this rejected? The seller will see this.") || "";
+      if (!note.trim()) return;
+    }
+    setBusy(true);
+    try {
+      const saved = await api(`/admin/sellers/${seller.id}/verification/`, { method: "POST", body: JSON.stringify({ decision, note }) });
+      setV(saved);
+      onStatus(saved.status);
+    } catch (err) {
+      setMsg(err.data?.detail || "Could not save your decision.");
+    }
+    setBusy(false);
+  };
+
+  if (!v) return <p className="adm-muted">{msg || "Loading..."}</p>;
+  if (v.status === "NOT_STARTED" || v.status === "DRAFT") {
+    return <p className="adm-muted">The seller has not submitted their verification yet ({v.status_label}).</p>;
+  }
+
+  const rows = [
+    ["Business type", v.business_type], ["Legal name", v.legal_name],
+    ["GSTIN", v.gst_exempt ? `Not registered: ${v.gst_exempt_reason}` : v.gstin],
+    ["PAN", v.pan], ["Bank account holder", v.bank_account_holder], ["Account number", v.bank_account],
+    ["IFSC", v.bank_ifsc], ["Pickup address", v.address], ["Sells branded items", v.sells_branded ? "Yes" : "No"],
+  ];
+  const have = new Set(v.documents.map((d) => d.kind));
+
+  return (
+    <div className="adm-kyc">
+      <table className="adm-table"><tbody>{rows.map(([k, val]) => <tr key={k}><th scope="row">{k}</th><td>{val || "—"}</td></tr>)}</tbody></table>
+
+      <p><strong>Documents</strong></p>
+      <div className="adm-actions adm-wrap">
+        {v.required.concat(have.has("LICENSE") ? ["LICENSE"] : []).map((kind) =>
+          have.has(kind)
+            ? <button key={kind} className="adm-btn-sm" onClick={() => view(kind)}>{DOCS[kind].label}</button>
+            : <span key={kind} className="adm-error">Missing: {DOCS[kind].label}</span>
+        )}
+      </div>
+
+      <ul className="adm-checklist">
+        <li>{v.gst_exempt || v.gstin_matches_pan ? "✓" : "✗"} The GSTIN contains the PAN {v.gst_exempt ? "(not GST registered)" : ""}</li>
+        <li>Look up the GSTIN on the government GST portal (Search Taxpayer) and check the name and status. This page only checks the format.</li>
+        <li>Check that the names on the PAN, GST certificate and bank proof match the legal name and account holder.</li>
+        <li>Call the seller's mobile number and check the pickup address.</li>
+      </ul>
+
+      {msg && <p className="adm-error" role="alert">{msg}</p>}
+      {v.status === "SUBMITTED" ? (
+        <div className="adm-actions adm-wrap">
+          <button className="adm-btn" disabled={busy} onClick={() => decide("approve")}>Approve verification</button>
+          <button className="adm-btn-sm" disabled={busy} onClick={() => decide("changes")}>Ask for changes</button>
+          <button className="adm-btn-sm danger" disabled={busy} onClick={() => decide("reject")}>Reject</button>
+        </div>
+      ) : (
+        <p className="adm-muted">Decision: {v.status_label}{v.note && <>. Note sent: {v.note}</>}</p>
+      )}
+    </div>
+  );
+}
 
 function SellerCard({ seller, onChange }) {
   const [rate, setRate] = useState(seller.commission_percent || "");
   const [pay, setPay] = useState({ amount: "", reference: "" });
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showKyc, setShowKyc] = useState(false);
 
   const update = async (changes, done) => {
     setBusy(true);
@@ -60,11 +144,18 @@ function SellerCard({ seller, onChange }) {
         Earned {formatPrice(seller.earned)} · Paid {formatPrice(seller.paid)} · <strong>Balance owed {formatPrice(seller.balance)}</strong>
       </p>
 
+      <p className="adm-muted">
+        Verification: <strong>{seller.verification_status}</strong>{" "}
+        <button className="adm-btn-sm" onClick={() => setShowKyc(!showKyc)}>{showKyc ? "Hide" : "Review documents"}</button>
+      </p>
+      {showKyc && <VerificationPanel seller={seller} onStatus={(st) => onChange({ ...seller, verification_status: st })} />}
+
       <div className="adm-actions adm-wrap">
         {seller.status === "PENDING" && (
           <>
             {rateBox}
-            <button className="adm-btn" disabled={busy || rate === ""} onClick={() => update({ status: "APPROVED", commission_percent: rate }, "Approved.")}>Approve seller</button>
+            <button className="adm-btn" disabled={busy || rate === "" || seller.verification_status !== "APPROVED"} onClick={() => update({ status: "APPROVED", commission_percent: rate }, "Approved.")}>Approve seller</button>
+            {seller.verification_status !== "APPROVED" && <span className="adm-muted">Approve the verification first.</span>}
           </>
         )}
         {seller.status === "APPROVED" && (

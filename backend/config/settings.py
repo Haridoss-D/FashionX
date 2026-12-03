@@ -119,6 +119,11 @@ RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID", "")
 RAZORPAY_KEY_SECRET = os.getenv("RAZORPAY_KEY_SECRET", "")
 RAZORPAY_WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET", "")
 
+# --- Seller verification: key that encrypts PAN, bank details and uploaded documents ---
+# Make one with: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+# Keep a copy somewhere safe. Without it, stored documents can never be opened again.
+KYC_ENCRYPTION_KEY = os.getenv("KYC_ENCRYPTION_KEY", "")
+
 # --- Google Sheets export (see README) ---
 GOOGLE_SHEET_ID = os.getenv("GOOGLE_SHEET_ID", "")
 GOOGLE_SERVICE_ACCOUNT_FILE = os.getenv("GOOGLE_SERVICE_ACCOUNT_FILE", "")  # local: path to the key file

@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .earnings import VISIBLE_ITEM, seller_summary
-from .models import OrderItem, Payout, Product, Seller
+from .models import OrderItem, Payout, Product, Seller, SellerVerification
 
 
 def admin_seller_payload(seller):
@@ -16,6 +16,7 @@ def admin_seller_payload(seller):
         "id": seller.id, "business_name": seller.business_name, "username": seller.user.username,
         "email": seller.user.email, "phone": seller.phone, "city": seller.city, "about": seller.about,
         "status": seller.status, "status_label": seller.get_status_display(),
+        "verification_status": getattr(getattr(seller, "verification", None), "status", "NOT_STARTED"),
         "commission_percent": float(seller.commission_percent), "created_at": seller.created_at,
         "products_live": products.filter(is_active=True).count(),
         "products_waiting": products.filter(awaiting_approval=True).count(),
@@ -54,6 +55,10 @@ class AdminSellerUpdateView(APIView):
             seller.commission_percent = rate
         elif status == Seller.Status.APPROVED and seller.status == Seller.Status.PENDING:
             return Response({"detail": "Set the commission before approving."}, status=400)
+        if status == Seller.Status.APPROVED and seller.status == Seller.Status.PENDING:
+            verification = getattr(seller, "verification", None)
+            if not verification or verification.status != SellerVerification.Status.APPROVED:
+                return Response({"detail": "Review and approve the seller's verification documents first."}, status=400)
 
         with transaction.atomic():
             before = seller.status

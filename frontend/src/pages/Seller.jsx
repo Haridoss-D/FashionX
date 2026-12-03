@@ -4,6 +4,7 @@ import {
 import { Link } from "react-router-dom";
 import EnquiryForm from "../components/EnquiryForm.jsx";
 import { SELLER } from "../sellerConfig.js";
+import { KEEP_READY } from "../seller/kycDocs.js";
 import "./Seller.css";
 
 const STEPS = [
@@ -28,9 +29,10 @@ const FAQ = [
   { q: "Do I get a seller login?", a: "Yes. Create a FashionX account and apply for a seller account. Once we approve you, you can list products, see the orders for them and track your earnings." },
   { q: "Are my products checked?", a: "Yes. Each new product is checked by our team before it goes live, so shoppers see good listings." },
   { q: "Can I see my customers' details?", a: "No. To protect customers' privacy, sellers see what was ordered but not the customer's name, phone number or address." },
+  { q: "Is my information safe?", a: "Your documents are stored encrypted, and only authorised FashionX team members can open them. We use them only to verify your business and to pay you." },
   { q: "Who can sell on FashionX?", a: "Brands, makers, wholesalers and shop owners who sell new, genuine clothing, footwear and accessories." },
-  { q: "What should I keep ready?", a: `We may ask for: ${SELLER.documents.join("; ")}.` },
-  { q: "Do I need a GST number?", a: "Share your GST number if you have one. We will tell you what else we need when we speak, and your accountant can confirm which rules apply to your business." },
+  { q: "What should I keep ready?", a: `We verify every seller. Please keep ready: ${KEEP_READY.join("; ")}.` },
+  { q: "Do I need a GST number?", a: "Most categories need a GSTIN. A few, such as books, handicrafts and unstitched fabric, may be exempt. Tell us in the form if you are not GST registered, and ask your accountant which rules apply to your business." },
   { q: "How much does it cost?", a: SELLER.commissionText },
   { q: "How do I get paid?", a: SELLER.payoutText },
   { q: "Who delivers the orders?", a: SELLER.shippingText },
@@ -98,9 +100,9 @@ export default function Seller() {
         <div className="container sell-two">
           <div>
             <h2>What to keep ready</h2>
-            <p className="sell-lead">You do not need everything to apply. We will go through it with you.</p>
+            <p className="sell-lead">You upload these in your seller account, and we check each one before approving you.</p>
             <ul className="sell-checks">
-              {SELLER.documents.map((d) => (
+              {KEEP_READY.map((d) => (
                 <li key={d}><CheckCircle2 size={20} aria-hidden="true" /> {d}</li>
               ))}
             </ul>

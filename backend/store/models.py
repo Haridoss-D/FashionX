@@ -262,3 +262,73 @@ class Payout(models.Model):
 
     def __str__(self):
         return f"{self.seller} {self.amount}"
+
+
+class SellerVerification(models.Model):
+    """The documents and details a seller must give before the shop approves them."""
+
+    class Status(models.TextChoices):
+        DRAFT = "DRAFT", "Not submitted"
+        SUBMITTED = "SUBMITTED", "Under review"
+        NEEDS_CHANGES = "NEEDS_CHANGES", "Changes needed"
+        APPROVED = "APPROVED", "Verified"
+        REJECTED = "REJECTED", "Rejected"
+
+    class BusinessType(models.TextChoices):
+        INDIVIDUAL = "INDIVIDUAL", "Individual or proprietorship"
+        PARTNERSHIP = "PARTNERSHIP", "Partnership or LLP"
+        COMPANY = "COMPANY", "Company"
+
+    seller = models.OneToOneField(Seller, on_delete=models.CASCADE, related_name="verification")
+    status = models.CharField(max_length=14, choices=Status.choices, default=Status.DRAFT)
+    business_type = models.CharField(max_length=12, choices=BusinessType.choices, blank=True)
+    legal_name = models.CharField(max_length=150, blank=True)  # as on the PAN or GST certificate
+    gstin = models.CharField(max_length=15, blank=True)
+    gst_exempt = models.BooleanField(default=False)
+    gst_exempt_reason = models.CharField(max_length=300, blank=True)
+    pan_enc = models.TextField(blank=True)  # encrypted PAN number
+    bank_account_holder = models.CharField(max_length=120, blank=True)
+    bank_account_enc = models.TextField(blank=True)  # encrypted account number
+    bank_ifsc = models.CharField(max_length=11, blank=True)
+    address_line = models.CharField(max_length=200, blank=True)
+    address_city = models.CharField(max_length=80, blank=True)
+    address_state = models.CharField(max_length=80, blank=True)
+    address_pin = models.CharField(max_length=6, blank=True)
+    sells_branded = models.BooleanField(default=False)
+    reviewer_note = models.CharField(max_length=500, blank=True)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Verification of {self.seller}"
+
+
+class SellerDocument(models.Model):
+    """One uploaded file. The file itself is stored encrypted."""
+
+    class Kind(models.TextChoices):
+        GST_CERTIFICATE = "GST_CERTIFICATE", "GST certificate"
+        PAN_CARD = "PAN_CARD", "PAN card"
+        SIGNATORY_PAN = "SIGNATORY_PAN", "Authorised person's PAN card"
+        BANK_PROOF = "BANK_PROOF", "Cancelled cheque or bank statement"
+        ADDRESS_PROOF = "ADDRESS_PROOF", "Pickup and business address proof"
+        SIGNATURE = "SIGNATURE", "Signature"
+        ENTITY_PROOF = "ENTITY_PROOF", "Incorporation or partnership document"
+        BRAND_PROOF = "BRAND_PROOF", "Brand or trademark proof"
+        LICENSE = "LICENSE", "Category licence"
+
+    verification = models.ForeignKey(SellerVerification, on_delete=models.CASCADE, related_name="documents")
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    content_type = models.CharField(max_length=30)
+    size = models.PositiveIntegerField()
+    data_enc = models.BinaryField(editable=False)
+    uploaded_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["verification", "kind"], name="one_document_per_kind"),
+        ]
+
+    def __str__(self):
+        return f"{self.get_kind_display()} ({self.verification.seller})"

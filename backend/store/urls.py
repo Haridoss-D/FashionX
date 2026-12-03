@@ -9,6 +9,7 @@ from .admin_seller_views import AdminPayoutView, AdminSellersView, AdminSellerUp
 from .account_views import LoginView, LogoutView, MeView, MyOrdersView, RegisterView
 from .payment_views import CancelPaymentView, RazorpayWebhookView, VerifyPaymentView
 from .enquiry_views import EnquiryCreateView
+from .kyc_views import AdminDocumentView, AdminKycView, SellerDocumentView, SellerKycView
 from .seller_views import (
     SellerEarningsView, SellerMeView, SellerOrdersView, SellerPackView,
     SellerProductViewSet, SellerStatsView,
@@ -35,6 +36,10 @@ urlpatterns = [
     path("orders/cancel/", CancelOrderView.as_view()),
     path("delivery/", delivery_info),
     path("seller/me/", SellerMeView.as_view()),
+    path("seller/verification/", SellerKycView.as_view()),
+    path("seller/verification/documents/", SellerDocumentView.as_view()),
+    path("admin/sellers/<int:pk>/verification/", AdminKycView.as_view()),
+    path("admin/sellers/<int:pk>/documents/<str:kind>/", AdminDocumentView.as_view()),
     path("seller/stats/", SellerStatsView.as_view()),
     path("seller/orders/", SellerOrdersView.as_view()),
     path("seller/order-items/<int:pk>/", SellerPackView.as_view()),

@@ -54,6 +54,12 @@ Sellers log in at `/seller` with a normal FashionX account, apply, and wait for 
 Sellers pack their orders; you ship them and mark Shipped and Delivered as before. A delivered sale counts as earned,
 and you record each payment you make in `/admin > Sellers`. Run `makemigrations store` and `migrate` after copying.
 
+## Seller verification
+Sellers upload their GSTIN, PAN, bank details, address proof, signature and category documents in the Seller Hub.
+Everything sensitive is stored encrypted. Before using it, set `KYC_ENCRYPTION_KEY` (see `.env.example`) in
+`backend/.env` and on Render, and keep a copy of the key somewhere safe: without it stored documents cannot be opened.
+You review each seller in `/admin > Sellers > Review documents`. A seller can only be approved after their verification is approved.
+
 ## Online payment (Razorpay test mode)
 1. Dashboard > Account & Settings > API Keys > Generate Test Key.
 2. Put the two keys in `backend/.env` as `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`, then restart the backend.

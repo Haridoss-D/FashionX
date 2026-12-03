@@ -98,3 +98,17 @@
 .adm-pack { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .adm-btn.center { display: block; text-align: center; }
 .adm-login h1 { font-size: 22px; }
+
+.adm-wide { width: min(760px, 100%); max-height: 92vh; overflow-y: auto; }
+.adm-verify { gap: 16px; }
+.adm-doc { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.adm-doc:first-of-type { border-top: 0; }
+.adm-doc p { margin: 3px 0; }
+.adm-doc-actions { display: flex; gap: 8px; flex: none; }
+label.adm-btn-sm { display: inline-block; cursor: pointer; }
+.adm-ok-box { background: #d8f3e3; color: #1d6b43; padding: 10px 12px; border-radius: 6px; font-size: 14px; }
+.adm-kyc { margin-top: 12px; padding: 14px; background: #faf8f4; border-radius: 8px; }
+.adm-kyc th { text-align: left; width: 32%; color: var(--muted); font-weight: 500; }
+.adm-checklist { margin: 14px 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; }
+.adm-fieldset:disabled { opacity: .75; }
+.adm-link { background: none; border: 0; cursor: pointer; }

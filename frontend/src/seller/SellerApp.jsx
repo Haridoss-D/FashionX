@@ -1,18 +1,19 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Route, Routes } from "react-router-dom";
-import { LayoutDashboard, LogOut, Package, ShoppingBag, Store, Wallet } from "lucide-react";
+import { LayoutDashboard, LogOut, Package, ShieldCheck, ShoppingBag, Store, Wallet } from "lucide-react";
 import { api, firstError } from "../api.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { ProductManager } from "../admin/AdminProducts.jsx";
 import SellerDashboard from "./SellerDashboard.jsx";
 import SellerOrders from "./SellerOrders.jsx";
 import SellerEarnings from "./SellerEarnings.jsx";
+import Verification from "./Verification.jsx";
 import "../admin/admin.css";
 
-function Centered({ children }) {
+function Centered({ children, wide = false }) {
   return (
     <div className="adm-center">
-      <div className="adm-card adm-login">
+      <div className={`adm-card adm-login ${wide ? "adm-wide" : ""}`}>
         <div className="adm-brand">FASHION<span>X</span><small>Seller Hub</small></div>
         {children}
       </div>
@@ -98,10 +99,12 @@ export default function SellerApp() {
   }
   if (seller.status === "PENDING") {
     return (
-      <Centered>
-        <h1>Application received</h1>
-        <p>Thanks, {seller.business_name}. We are reviewing your details and will contact you on {seller.phone}. This page unlocks as soon as you are approved.</p>
+      <Centered wide>
+        <h1>Verify your business</h1>
+        <p>Thanks, {seller.business_name}. Complete the verification below. Your seller dashboard opens as soon as we have checked your documents and approved you.</p>
+        <Verification seller={seller} />
         <Link to="/" className="adm-link">Back to shop</Link>
+        <button className="adm-link" onClick={logout}>Log out</button>
       </Centered>
     );
   }
@@ -125,6 +128,7 @@ export default function SellerApp() {
           <NavLink to="/seller/products" className={link}><Package size={16} /> My products</NavLink>
           <NavLink to="/seller/orders" className={link}><ShoppingBag size={16} /> Orders</NavLink>
           <NavLink to="/seller/earnings" className={link}><Wallet size={16} /> Earnings</NavLink>
+          <NavLink to="/seller/verification" className={link}><ShieldCheck size={16} /> Verification</NavLink>
           <Link to="/"><Store size={16} /> View shop</Link>
           <button onClick={logout}><LogOut size={16} /> Logout</button>
         </nav>
@@ -135,6 +139,7 @@ export default function SellerApp() {
           <Route path="products" element={<ProductManager base="/seller/products" isSeller />} />
           <Route path="orders" element={<SellerOrders />} />
           <Route path="earnings" element={<SellerEarnings />} />
+          <Route path="verification" element={<><h1>Verification</h1><Verification seller={seller} /></>} />
           <Route path="*" element={<p>Page not found.</p>} />
         </Routes>
       </main>
